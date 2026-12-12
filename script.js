@@ -4,6 +4,7 @@ const AUDIO_TRACKS = ["audio/nhac1.mp3"];
 const AUDIO_EXTENSIONS = /\.(?:mp3|m4a|ogg|wav)$/i;
 const ACCOUNT_HOLDER = "PHAM NGUYEN HAI THANH";
 const audioPlayer = document.getElementById("background-audio");
+const avatarWrap = document.querySelector(".avatar-wrap");
 const toast = document.getElementById("toast");
 const bankModal = document.getElementById("bank-modal");
 const bankSheet = bankModal.querySelector(".bank-sheet");
@@ -250,10 +251,14 @@ function playNextTrack() {
   lastTrackIndex = nextIndex;
   audioPlayer.src = trackPath;
   const playRequest = audioPlayer.play();
-  if (playRequest && typeof playRequest.catch === "function") {
-    playRequest.catch((error) => {
+  if (playRequest && typeof playRequest.then === "function") {
+    playRequest.then(() => {
+      if (avatarWrap) avatarWrap.classList.add("is-playing");
+    }).catch((error) => {
       console.warn("Trình duyệt không cho phép phát nhạc nền.", error);
     });
+  } else if (avatarWrap) {
+    avatarWrap.classList.add("is-playing");
   }
 }
 
@@ -470,7 +475,9 @@ if (backgroundContext) {
   let canvasScale = 1;
   let animationFrameId = 0;
   let previousFrameTime = 0;
-  let shootingStar = null;
+  const shootingStars = [];
+  let openingStarShown = false;
+  let recurringShootingStarCount = 0;
   let nextShootingStarTime = 0;
 
   function randomBetween(minimum, maximum) {
@@ -569,72 +576,109 @@ if (backgroundContext) {
     backgroundContext.fill();
   }
 
-  function startShootingStar(currentTime) {
-    const angle = (145 * Math.PI) / 180;
+  function createShootingStar(currentTime, options = {}) {
+    const scale = options.scale || 1;
+    const angle = (randomBetween(138, 152) * Math.PI) / 180;
     const speed = randomBetween(8, 11);
 
-    shootingStar = {
-      x: randomBetween(canvasWidth * 0.68, canvasWidth + 80),
-      y: randomBetween(-30, canvasHeight * 0.34),
+    return {
+      x: Number.isFinite(options.x)
+        ? options.x
+        : randomBetween(canvasWidth * 0.68, canvasWidth + 80),
+      y: Number.isFinite(options.y)
+        ? options.y
+        : randomBetween(-30, canvasHeight * 0.34),
       velocityX: Math.cos(angle) * speed,
       velocityY: Math.sin(angle) * speed,
-      trailLength: randomBetween(120, 160),
-      startedAt: currentTime,
-      duration: 1600
+      trailLength: randomBetween(120, 160) * scale,
+      radius: 2 * scale,
+      startedAt: currentTime + (options.startDelay || 0),
+      duration: randomBetween(1450, 1750)
     };
-    nextShootingStarTime = currentTime + randomBetween(6000, 8000);
+  }
+
+  function startScheduledShootingStar(currentTime) {
+    shootingStars.push(createShootingStar(currentTime));
+
+    if (openingStarShown) {
+      recurringShootingStarCount += 1;
+      if (recurringShootingStarCount % 3 === 0) {
+        shootingStars.push(createShootingStar(currentTime, {
+          startDelay: 350,
+          scale: 0.68
+        }));
+      }
+    } else {
+      openingStarShown = true;
+    }
+
+    nextShootingStarTime = currentTime + randomBetween(3000, 4500);
   }
 
   function drawShootingStar(currentTime, frameScale) {
-    if (!shootingStar) {
-      if (currentTime >= nextShootingStarTime) {
-        startShootingStar(currentTime);
-      } else {
-        return;
-      }
+    if (currentTime >= nextShootingStarTime) {
+      startScheduledShootingStar(currentTime);
     }
 
-    const star = shootingStar;
-    const age = currentTime - star.startedAt;
-    if (age >= star.duration) {
-      shootingStar = null;
+    for (let index = shootingStars.length - 1; index >= 0; index -= 1) {
+      const star = shootingStars[index];
+      const age = currentTime - star.startedAt;
+      if (age < 0) continue;
+      if (age >= star.duration) {
+        shootingStars.splice(index, 1);
+        continue;
+      }
+
+      star.x += star.velocityX * frameScale;
+      star.y += star.velocityY * frameScale;
+
+      const directionLength = Math.hypot(star.velocityX, star.velocityY);
+      const tailX = star.x - (star.velocityX / directionLength) * star.trailLength;
+      const tailY = star.y - (star.velocityY / directionLength) * star.trailLength;
+      const fadeIn = Math.min(1, age / 100);
+      const fadeOut = Math.min(1, (star.duration - age) / 260);
+      const opacity = fadeIn * fadeOut;
+
+      const trail = backgroundContext.createLinearGradient(star.x, star.y, tailX, tailY);
+      trail.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+      trail.addColorStop(0.34, "rgba(224, 242, 254, 0.72)");
+      trail.addColorStop(0.7, "rgba(56, 189, 248, 0.45)");
+      trail.addColorStop(1, "rgba(56, 189, 248, 0)");
+
+      backgroundContext.save();
+      backgroundContext.globalAlpha = opacity;
+      backgroundContext.lineWidth = 1.8;
+      backgroundContext.lineCap = "round";
+      backgroundContext.strokeStyle = trail;
+      backgroundContext.beginPath();
+      backgroundContext.moveTo(star.x, star.y);
+      backgroundContext.lineTo(tailX, tailY);
+      backgroundContext.stroke();
+
+      backgroundContext.shadowBlur = 10;
+      backgroundContext.shadowColor = "rgba(255, 255, 255, 0.85)";
+      backgroundContext.fillStyle = "rgba(255, 255, 255, 0.96)";
+      backgroundContext.beginPath();
+      backgroundContext.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      backgroundContext.fill();
+      backgroundContext.restore();
+    }
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest(
+      ".glass-card, .bank-card, .copy-btn, .qr-modal, #bank-modal, .modal-backdrop, .bank-sheet, .profile-card, .group-title, .page-footer"
+    )) {
       return;
     }
 
-    star.x += star.velocityX * frameScale;
-    star.y += star.velocityY * frameScale;
-
-    const directionLength = Math.hypot(star.velocityX, star.velocityY);
-    const tailX = star.x - (star.velocityX / directionLength) * star.trailLength;
-    const tailY = star.y - (star.velocityY / directionLength) * star.trailLength;
-    const fadeIn = Math.min(1, age / 100);
-    const fadeOut = Math.min(1, (star.duration - age) / 260);
-    const opacity = fadeIn * fadeOut;
-
-    const trail = backgroundContext.createLinearGradient(star.x, star.y, tailX, tailY);
-    trail.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-    trail.addColorStop(0.34, "rgba(224, 242, 254, 0.72)");
-    trail.addColorStop(0.7, "rgba(56, 189, 248, 0.45)");
-    trail.addColorStop(1, "rgba(56, 189, 248, 0)");
-
-    backgroundContext.save();
-    backgroundContext.globalAlpha = opacity;
-    backgroundContext.lineWidth = 1.8;
-    backgroundContext.lineCap = "round";
-    backgroundContext.strokeStyle = trail;
-    backgroundContext.beginPath();
-    backgroundContext.moveTo(star.x, star.y);
-    backgroundContext.lineTo(tailX, tailY);
-    backgroundContext.stroke();
-
-    backgroundContext.shadowBlur = 10;
-    backgroundContext.shadowColor = "rgba(255, 255, 255, 0.85)";
-    backgroundContext.fillStyle = "rgba(255, 255, 255, 0.96)";
-    backgroundContext.beginPath();
-    backgroundContext.arc(star.x, star.y, 2, 0, Math.PI * 2);
-    backgroundContext.fill();
-    backgroundContext.restore();
-  }
+    shootingStars.push(createShootingStar(performance.now(), {
+      scale: 0.88,
+      x: event.clientX + randomBetween(12, 28),
+      y: event.clientY - randomBetween(8, 24)
+    }));
+  });
 
   function renderBackground(currentTime) {
     animationFrameId = 0;
@@ -668,7 +712,7 @@ if (backgroundContext) {
   }
 
   resizeBackgroundCanvas();
-  nextShootingStarTime = performance.now() + randomBetween(6000, 8000);
+  nextShootingStarTime = performance.now() + 900;
   window.addEventListener("resize", resizeBackgroundCanvas, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {

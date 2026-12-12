@@ -27,26 +27,28 @@
 
   <main class="page-shell">
     <header class="profile-card entrance">
-      <div class="avatar-frame">
-        <img
-          class="avatar-image"
-          src="images/avt.jpg"
-          alt="Ảnh đại diện Hải Thành"
-          width="96"
-          height="96"
-          onerror="this.hidden=true;this.nextElementSibling.hidden=false"
-        >
-        <svg class="avatar-fallback" hidden viewBox="0 0 96 96" role="img" aria-label="HT">
-          <defs>
-            <linearGradient id="avatar-fill" x1="0" y1="0" x2="1" y2="1">
-              <stop stop-color="#172435"></stop>
-              <stop offset="1" stop-color="#312044"></stop>
-            </linearGradient>
-          </defs>
-          <circle cx="48" cy="48" r="48" fill="url(#avatar-fill)"></circle>
-          <circle cx="48" cy="48" r="47.5" fill="none" stroke="rgba(255,255,255,.28)"></circle>
-          <text x="48" y="56" text-anchor="middle" fill="#eef5ff" font-family="Be Vietnam Pro, sans-serif" font-size="26" font-weight="700">HT</text>
-        </svg>
+      <div class="avatar-wrap">
+        <div class="avatar-frame">
+          <img
+            class="avatar-image"
+            src="images/avt.jpg"
+            alt="Ảnh đại diện Hải Thành"
+            width="96"
+            height="96"
+            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+          >
+          <svg class="avatar-fallback" hidden viewBox="0 0 96 96" role="img" aria-label="HT">
+            <defs>
+              <linearGradient id="avatar-fill" x1="0" y1="0" x2="1" y2="1">
+                <stop stop-color="#172435"></stop>
+                <stop offset="1" stop-color="#312044"></stop>
+              </linearGradient>
+            </defs>
+            <circle cx="48" cy="48" r="48" fill="url(#avatar-fill)"></circle>
+            <circle cx="48" cy="48" r="47.5" fill="none" stroke="rgba(255,255,255,.28)"></circle>
+            <text x="48" y="56" text-anchor="middle" fill="#eef5ff" font-family="Be Vietnam Pro, sans-serif" font-size="26" font-weight="700">HT</text>
+          </svg>
+        </div>
       </div>
       <h1 class="name">Hải Thành</h1>
       <p class="handle-pill">@haithanh.05</p>

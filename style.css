@@ -136,9 +136,14 @@ a:focus-visible {
 }
 
 .glass-card:active {
-  transform: scale(0.965);
-  transition-duration: 140ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(0.975);
+  border-top-color: rgba(255, 255, 255, 0.86);
+  border-left-color: rgba(255, 255, 255, 0.68);
+  border-right-color: rgba(255, 255, 255, 0.38);
+  border-bottom-color: rgba(255, 255, 255, 0.54);
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .profile-card {
@@ -147,11 +152,51 @@ a:focus-visible {
   text-align: center;
 }
 
-.avatar-frame {
+.avatar-wrap {
+  position: relative;
   display: grid;
   width: 108px;
   height: 108px;
   margin: 0 auto 15px;
+  place-items: center;
+  isolation: isolate;
+}
+
+.avatar-wrap::before {
+  position: absolute;
+  z-index: -1;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, transparent 70%);
+  content: "";
+  pointer-events: none;
+}
+
+.avatar-wrap::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    115deg,
+    transparent 39%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 255, 255, 0.04) 55%,
+    transparent 61%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: crystalGlint 1.3s ease-out 180ms 1 both;
+}
+
+.avatar-frame {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 108px;
+  height: 108px;
   padding: 5px;
   place-items: center;
   overflow: hidden;
@@ -162,6 +207,63 @@ a:focus-visible {
     0 0 0 2px rgba(255, 255, 255, 0.08),
     0 0 0 3px rgba(255, 255, 255, 0.2),
     0 0 22px rgba(0, 242, 254, 0.14);
+}
+
+.avatar-wrap.is-playing .avatar-frame {
+  animation: avatarBreathe 2.4s ease-in-out infinite;
+}
+
+.social-list > :nth-child(-n + 3)::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    112deg,
+    transparent 41%,
+    rgba(255, 255, 255, 0.025) 46%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0.025) 54%,
+    transparent 59%
+  );
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: crystalGlint 1.3s ease-out 300ms 1 both;
+}
+
+@keyframes crystalGlint {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translateX(140%);
+    opacity: 0;
+  }
+}
+
+@keyframes avatarBreathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.08),
+      0 0 0 3px rgba(255, 255, 255, 0.2),
+      0 0 22px rgba(0, 242, 254, 0.14);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.11),
+      0 0 0 3px rgba(255, 255, 255, 0.26),
+      0 0 28px rgba(56, 189, 248, 0.23),
+      0 0 42px rgba(56, 189, 248, 0.1);
+  }
 }
 
 .avatar-image,
@@ -249,9 +351,14 @@ a:focus-visible {
 
 .social-card:has(.social-link:active),
 .contact-card:has(.contact-link:active) {
-  transform: scale(0.965);
-  transition-duration: 140ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(0.975);
+  border-top-color: rgba(255, 255, 255, 0.86);
+  border-left-color: rgba(255, 255, 255, 0.68);
+  border-right-color: rgba(255, 255, 255, 0.38);
+  border-bottom-color: rgba(255, 255, 255, 0.54);
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .social-link,
